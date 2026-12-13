@@ -239,9 +239,14 @@ func (c *Client) Close() error {
 	return c.Conn.Close()
 }
 
-func (c *Client) eventsReader() {
+// ListenEvents starts reading the connection in the background: replies go back
+// to Do, EVENT/1.0 messages go to OnEvent. Set OnEvent before calling it.
+func (c *Client) ListenEvents() {
 	c.res = make(chan *http.Response)
+	go c.eventsReader()
+}
 
+func (c *Client) eventsReader() {
 	for {
 		var res *http.Response
 		if res, c.err = ReadResponse(c.reader, nil); c.err != nil {
