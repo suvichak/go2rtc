@@ -125,7 +125,6 @@ func watchEvents(id, rawURL string) {
 }
 
 func runEvents(id, rawURL string) error {
-	rawURL = withKnownAddress(rawURL)
 	client, err := hap.Dial(rawURL)
 	if err != nil {
 		return err
@@ -185,7 +184,6 @@ func runEvents(id, rawURL string) error {
 		return fmt.Errorf("subscribe refused: %s", res.Status)
 	}
 
-	rememberAddress(rawURL)
 	setEvent(id, func(s *eventState) {
 		s.Connected = true
 		s.Error = ""
@@ -278,42 +276,4 @@ func shortType(t string) string {
 		t = t[:i]
 	}
 	return strings.TrimLeft(t, "0")
-}
-
-// Last known host:port per camera device_id, shared by the video source and the
-// motion events, so a camera that restarted on another port is found once.
-var (
-	addrMu sync.Mutex
-	addrs  = map[string]string{}
-)
-
-func deviceIDOf(rawURL string) (*url.URL, string) {
-	u, err := url.Parse(rawURL)
-	if err != nil {
-		return nil, ""
-	}
-	return u, strings.ToUpper(u.Query().Get("device_id"))
-}
-
-func rememberAddress(rawURL string) {
-	if u, id := deviceIDOf(rawURL); id != "" {
-		addrMu.Lock()
-		addrs[id] = u.Host
-		addrMu.Unlock()
-	}
-}
-
-func withKnownAddress(rawURL string) string {
-	u, id := deviceIDOf(rawURL)
-	if id == "" {
-		return rawURL
-	}
-	addrMu.Lock()
-	host := addrs[id]
-	addrMu.Unlock()
-	if host == "" || host == u.Host {
-		return rawURL
-	}
-	u.Host = host
-	return u.String()
 }

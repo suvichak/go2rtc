@@ -136,19 +136,7 @@ func streamHandler(rawURL string) (core.Producer, error) {
 	}
 
 	rawURL, rawQuery, _ := strings.Cut(rawURL, "#")
-	rawURL = withKnownAddress(rawURL)
 	client, err := homekit.Dial(rawURL, srtp.Server)
-	if err != nil {
-		// the camera may have restarted on another port: look it up by device_id
-		if newURL := rediscover(rawURL); newURL != "" && newURL != rawURL {
-			log.Info().Msgf("[homekit] camera moved to %s", hostOf(newURL))
-			rawURL = newURL
-			client, err = homekit.Dial(rawURL, srtp.Server)
-		}
-	}
-	if err == nil {
-		rememberAddress(rawURL)
-	}
 	if client != nil && rawQuery != "" {
 		query := streams.ParseQuery(rawQuery)
 		client.MaxWidth = core.Atoi(query.Get("maxwidth"))
